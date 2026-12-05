@@ -346,7 +346,45 @@ exec i3
 EOF
 RUN chmod 755 /etc/xrdp/startwm.sh
 USER ${user}
+# PHP latest vis mise + Xdebug
+ARG xdebug_ref=master
 
+RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \
+paru -S --noconfirm --needed re2c gettext readline \
+libxml2 openssl sqlite oniguruma curl libzip libpng libjpeg-turbo \
+libwebp freetype2 icu libsodium zlib mariadb-clients && \
+PHP_EXTRA_CONFIGURE_OPTIONS="--with-jpeg --with-webp --with-freetype --with-sodium" \
+mise use -g php@latest && \
+PHP_DIR="$(mise where php)" && \
+cp "$PHP_DIR/php.ini-development" "$PHP_DIR/php.ini" && \
+cd /tmp && git clone --depth 1 --branch ${xdebug_ref} https://github.com/xdebug/xdebug && \
+cd xdebug && "$PHP_DIR/bin/phpize" && \
+./configure --enable-xdebug --with-php-config="$PHP_DIR/bin/php-config" && \
+make -j"$(nproc)" && make install && \
+cd / && rm -rf /tmp/xdebug
+
+# Xdebug: debug + develop modes, only when a reqauest asks for it
+RUN tee "$(mise where php)/conf.d/20-xdebug.ini" >/dev/null <<'EOF'
+zend_extension=xdebug
+xdebug.start_with_request=trigger
+xdebug.client_host=127.0.0.1
+xdebug.client_port=9003
+xdebug.log_level=0
+EOF
+
+RUN tee "$(mise where php)/conf.d/30-wordpress.ini" >/dev/null <<'EOF'
+memory_limit=512M
+upload_max_filesize=64M
+post_max_size=64M
+max_execution_time=300
+EOF
+
+RUN curl -fsSL -o ${homedir}/.local/bin/wp \
+https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar && \
+chmod +x ${homedir}/.local/bin/wp && \
+mise use -g npm:sass
+
+ENV PATH="${homedir}/.config/composer/vendor/bin:${PATH}"
 # tini as PID 1: reaps zombies from xrdp/X sessions and forwards signals.
 # Default command keeps the container alive in the background as a GUI box;
 # get a shell with: docker exec -it archlinux-container zsh
