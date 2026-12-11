@@ -385,6 +385,7 @@ chmod +x ${homedir}/.local/bin/wp && \
 mise use -g npm:sass
 
 ENV PATH="${homedir}/.config/composer/vendor/bin:${PATH}"
+RUN mise use -g go
 # tini as PID 1: reaps zombies from xrdp/X sessions and forwards signals.
 # Default command keeps the container alive in the background as a GUI box;
 # get a shell with: docker exec -it archlinux-container zsh
