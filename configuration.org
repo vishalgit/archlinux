@@ -39,6 +39,7 @@
        (eval +overlay)
        lookup
        magit
+       rgb
        (lsp +eglot)
        (debugger +lsp)
        :os
@@ -186,7 +187,8 @@
 (after! css-mode
   (setq css-indent-offset 2)
   (add-hook 'css-mode-hook #'format-all-mode)
-  (add-hook 'css-mode-hook #'rainbow-mode))
+  (add-hook 'css-mode-hook
+            (lambda () (when (fboundp 'rainbow-mode) (rainbow-mode 1)))))
 
 (after! eglot
   (add-to-list 'eglot-server-programs
